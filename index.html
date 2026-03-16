@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Financeiro - Óticas Ammo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .tab-active { border-bottom: 2px solid #3b82f6; color: #3b82f6; font-weight: bold; }
+        .tab-inactive { color: #6b7280; }
+        .tab-inactive:hover { color: #374151; }
+    </style>
+</head>
+<body class="p-6">
+
+    <div id="toast-sucesso" class="fixed top-5 right-5 bg-green-500 text-white px-6 py-3 rounded shadow-lg transform -translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span class="font-medium">Registo concluído com sucesso!</span>
+    </div>
+
+    <div id="tela-login" class="max-w-md mx-auto mt-20 bg-white p-8 rounded-lg shadow-md">
+        <div class="text-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800">Óticas Ammo</h1>
+            <p class="text-gray-500">Acesso ao Painel Financeiro</p>
+        </div>
+        <form id="form-login" class="space-y-4">
+            <div><label class="block text-sm font-medium text-gray-700">Utilizador</label><input type="text" id="usuario" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"></div>
+            <div><label class="block text-sm font-medium text-gray-700">Senha</label><input type="password" id="senha" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"></div>
+            <p id="msg-login" class="text-red-500 text-sm hidden"></p>
+            <button type="submit" id="btn-login" class="w-full bg-blue-900 text-white font-bold py-2 px-4 rounded hover:bg-blue-800 transition">Entrar</button>
+        </form>
+    </div>
+
+    <div id="tela-troca-senha" class="max-w-md mx-auto mt-20 bg-white p-8 rounded-lg shadow-md hidden">
+        <div class="text-center mb-6"><h2 class="text-xl font-bold text-gray-800">Primeiro Acesso</h2><p class="text-gray-500 text-sm">Crie uma nova senha.</p></div>
+        <form id="form-troca-senha" class="space-y-4">
+            <div><label class="block text-sm font-medium text-gray-700">Nova Senha</label><input type="password" id="nova-senha" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"></div>
+            <div><label class="block text-sm font-medium text-gray-700">Confirme a Nova Senha</label><input type="password" id="confirma-senha" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"></div>
+            <p id="msg-troca-senha" class="text-red-500 text-sm hidden"></p>
+            <button type="submit" id="btn-troca-senha" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded hover:bg-green-700 transition">Guardar e Entrar</button>
+        </form>
+    </div>
+
+    <div id="painel-principal" class="max-w-7xl mx-auto space-y-6 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-md flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Controle de Caixa</h1>
+                <p class="text-sm text-gray-500">Utilizador: <span id="user-logado" class="font-semibold"></span></p>
+                <div class="flex gap-2 mt-2">
+                    <button onclick="baixarCSV()" class="bg-green-600 text-white text-xs font-bold py-1 px-3 rounded hover:bg-green-700 transition">CSV</button>
+                    <button onclick="enviarWhatsApp()" class="bg-emerald-500 text-white text-xs font-bold py-1 px-3 rounded hover:bg-emerald-600 transition">WhatsApp</button>
+                </div>
+            </div>
+            <div class="flex flex-row items-center gap-6">
+                <div class="text-right hidden sm:block">
+                    <p class="text-xs text-gray-500 uppercase font-semibold">Entradas</p>
+                    <p class="text-xl font-bold text-green-600" id="entradas-display">R$ 0,00</p>
+                </div>
+                <div class="text-right hidden sm:block">
+                    <p class="text-xs text-gray-500 uppercase font-semibold">Saídas</p>
+                    <p class="text-xl font-bold text-red-600" id="saidas-display">R$ 0,00</p>
+                </div>
+                <div class="text-right border-l-2 border-gray-200 pl-6">
+                    <p class="text-sm text-gray-500 uppercase font-bold" id="label-saldo">Saldo Global</p>
+                    <p class="text-3xl font-bold text-blue-800" id="saldo-display">R$ 0,00</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-lg shadow-md lg:col-span-1 h-fit">
+                <h2 class="text-lg font-bold mb-4 text-gray-800">Novo Lançamento</h2>
+                <form id="form-caixa" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Loja</label>
+                        <select id="loja" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 bg-gray-50">
+                            <option value="">Selecione...</option>
+                            <option value="UMUARAMA 1">UMUARAMA 1</option>
+                            <option value="PRIME UMUARAMA">PRIME UMUARAMA</option>
+                            <option value="PRIME DOURADINA">PRIME DOURADINA</option>
+                            <option value="PRIME TOLEDO">PRIME TOLEDO</option>
+                            <option value="EXPRESS PEROBAL">EXPRESS PEROBAL</option>
+                            <option value="EXPRESS ALTONIA">EXPRESS ALTONIA</option>
+                            <option value="EXPRESS PALOTINA">EXPRESS PALOTINA</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="block text-sm font-medium text-gray-700">Data</label><input type="date" id="data" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 bg-gray-50"></div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Tipo</label>
+                            <select id="tipo" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 bg-gray-50">
+                                <option value="entrada">Entrada</option><option value="saida">Saída</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div><label class="block text-sm font-medium text-gray-700">Valor (R$)</label><input type="number" step="0.01" id="valor" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 bg-gray-50"></div>
+
+                    <div id="campos-saida" class="hidden space-y-4 p-4 bg-red-50 border border-red-100 rounded-md">
+                        <div><label class="block text-sm font-medium text-red-800">Responsável pela Despesa</label><input type="text" id="responsavel" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2"></div>
+                        <div><label class="block text-sm font-medium text-red-800">Anexar Comprovativo</label><input type="file" id="comprovante" accept="image/*,.pdf" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-red-100 file:text-red-700 hover:file:bg-red-200"></div>
+                    </div>
+
+                    <div><label class="block text-sm font-medium text-gray-700">Observação</label><textarea id="observacao" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm border p-2 bg-gray-50"></textarea></div>
+                    <button type="submit" class="w-full bg-blue-900 text-white font-bold py-3 px-4 rounded hover:bg-blue-800 transition shadow-lg">Registar Movimentação</button>
+                </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+                <div class="flex border-b border-gray-200 mb-4">
+                    <button class="px-4 py-2 tab-active" id="tab-global" onclick="mudarAba('global')">Visão Global</button>
+                    <button class="px-4 py-2 tab-inactive" id="tab-lojas" onclick="mudarAba('lojas')">Visão por Loja</button>
+                </div>
+                <div id="filtro-loja-container" class="mb-4 hidden">
+                    <select id="filtro-loja" onchange="atualizarTabela()" class="block w-full max-w-xs rounded-md border-gray-300 shadow-sm border p-2">
+                        <option value="TODAS">Todas as Lojas</option>
+                        <option value="UMUARAMA 1">UMUARAMA 1</option><option value="PRIME UMUARAMA">PRIME UMUARAMA</option>
+                        <option value="PRIME DOURADINA">PRIME DOURADINA</option><option value="PRIME TOLEDO">PRIME TOLEDO</option>
+                        <option value="EXPRESS PEROBAL">EXPRESS PEROBAL</option><option value="EXPRESS ALTONIA">EXPRESS ALTONIA</option>
+                        <option value="EXPRESS PALOTINA">EXPRESS PALOTINA</option>
+                    </select>
+                </div>
+                <div class="overflow-y-auto max-h-[500px]">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-medium text-gray-500">Data</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-500">Loja</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-500">Valor</th>
+                                <th class="px-4 py-3 text-left font-medium text-gray-500">Detalhes</th>
+                                <th class="px-4 py-3 text-center font-medium text-gray-500">Recibo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-corpo" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // COLE O SEU URL DO GOOGLE APPS SCRIPT AQUI ↓
+        const URL_APP = 'https://script.google.com/macros/s/AKfycbyH3VdnqkBLkqJQBj3o5VUpifUfL2fcUU5w5IMvAe0uzzOH8pX-ZYp37RWZyV1FYxsjxQ/exec'; 
+        // ==========================================
+
+        let movimentacoes = [];
+        let abaAtual = 'global'; let saldoAtual = 0; let totalEntradas = 0; let totalSaidas = 0;
+        let dadosFiltradosAtuais = []; let usuarioTemporario = ''; let linhaUsuarioTemp = 0;
+
+        // Função robusta para preencher a data de hoje sem falhas de fuso horário
+        function preencherDataHoje() {
+            const hoje = new Date();
+            const offset = hoje.getTimezoneOffset() * 60000;
+            const dataLocal = new Date(hoje.getTime() - offset).toISOString().split('T')[0];
+            document.getElementById('data').value = dataLocal;
+        }
+
+        // Função blindada para formatar datas na tabela
+        function formatarDataSegura(dataBruta) {
+            if (!dataBruta) return '-';
+            let str = String(dataBruta);
+            if (str.includes('T')) str = str.split('T')[0];
+            if (str.includes('-')) {
+                const p = str.split('-');
+                if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`; // Retorna Dia/Mês/Ano
+            }
+            if (str.includes('/')) return str; // Se já estiver formatada, mantém
+            return str;
+        }
+
+        preencherDataHoje();
+
+        document.getElementById('tipo').addEventListener('change', function(e) {
+            const divCamposSaida = document.getElementById('campos-saida');
+            const inputResp = document.getElementById('responsavel');
+            if(e.target.value === 'saida') {
+                divCamposSaida.classList.remove('hidden'); inputResp.required = true;
+            } else {
+                divCamposSaida.classList.add('hidden'); inputResp.required = false; inputResp.value = '';
+                document.getElementById('comprovante').value = ''; 
+            }
+        });
+
+        function lerArquivoBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function mostrarSucesso() {
+            const toast = document.getElementById('toast-sucesso');
+            toast.classList.remove('-translate-y-20', 'opacity-0');
+            setTimeout(() => { toast.classList.add('-translate-y-20', 'opacity-0'); }, 3000);
+        }
+
+        document.getElementById('form-login').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login'); const msg = document.getElementById('msg-login');
+            btn.textContent = 'A verificar...'; btn.disabled = true;
+            fetch(URL_APP, { method: 'POST', body: JSON.stringify({ acao: 'login', usuario: document.getElementById('usuario').value, senha: document.getElementById('senha').value }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+            .then(res => res.json()).then(resposta => {
+                if(resposta.status === 'sucesso') {
+                    if(resposta.trocarSenha) {
+                        usuarioTemporario = resposta.nome; linhaUsuarioTemp = resposta.linhaUsuario;
+                        document.getElementById('tela-login').classList.add('hidden'); document.getElementById('tela-troca-senha').classList.remove('hidden');
+                    } else { iniciarSistema(resposta.nome); }
+                } else { msg.textContent = resposta.msg; msg.classList.remove('hidden'); }
+            }).catch(() => { msg.textContent = "Erro de ligação."; msg.classList.remove('hidden'); }).finally(() => { btn.textContent = 'Entrar'; btn.disabled = false; });
+        });
+
+        document.getElementById('form-troca-senha').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const novaSenha = document.getElementById('nova-senha').value; const confirmaSenha = document.getElementById('confirma-senha').value;
+            const msg = document.getElementById('msg-troca-senha'); const btn = document.getElementById('btn-troca-senha');
+            if(novaSenha !== confirmaSenha) { msg.textContent = "As senhas não coincidem!"; msg.classList.remove('hidden'); return; }
+            btn.textContent = 'A guardar...'; btn.disabled = true;
+            fetch(URL_APP, { method: 'POST', body: JSON.stringify({ acao: 'trocar_senha', linhaUsuario: linhaUsuarioTemp, novaSenha: novaSenha }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+            .then(res => res.json()).then(resposta => { if(resposta.status === 'sucesso') { document.getElementById('tela-troca-senha').classList.add('hidden'); iniciarSistema(usuarioTemporario); } })
+            .catch(() => { msg.textContent = "Erro ao guardar."; msg.classList.remove('hidden'); }).finally(() => { btn.textContent = 'Guardar e Entrar'; btn.disabled = false; });
+        });
+
+        function iniciarSistema(nomeUsuario) {
+            document.getElementById('tela-login').classList.add('hidden');
+            document.getElementById('painel-principal').classList.remove('hidden');
+            document.getElementById('user-logado').textContent = nomeUsuario;
+            carregarDadosDaPlanilha();
+        }
+
+        function carregarDadosDaPlanilha() {
+            document.getElementById('saldo-display').textContent = 'A carregar...';
+            fetch(URL_APP).then(res => res.json()).then(dados => { movimentacoes = dados; atualizarTabela(); });
+        }
+
+        document.getElementById('form-caixa').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = this.querySelector('button[type="submit"]');
+            btn.textContent = 'A enviar dados e anexos...'; btn.disabled = true;
+
+            let arquivoBase64 = null; let arquivoNome = null; let arquivoMimeType = null;
+            const fileInput = document.getElementById('comprovante');
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const base64Completo = await lerArquivoBase64(file);
+                arquivoBase64 = base64Completo.split(',')[1];
+                arquivoNome = file.name;
+                arquivoMimeType = file.type;
+            }
+
+            const mov = {
+                acao: 'registrar', id: Date.now(), loja: document.getElementById('loja').value,
+                data: document.getElementById('data').value, tipo: document.getElementById('tipo').value,
+                valor: parseFloat(document.getElementById('valor').value), responsavel: document.getElementById('responsavel').value || '-',
+                observacao: document.getElementById('observacao').value || '-', arquivoBase64: arquivoBase64,
+                arquivoNome: arquivoNome, arquivoMimeType: arquivoMimeType
+            };
+
+            fetch(URL_APP, { method: 'POST', body: JSON.stringify(mov), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+            .then(res => res.json())
+            .then(resposta => {
+                if(resposta.status === "sucesso") {
+                    mov.comprovante = arquivoBase64 ? "Aguarde..." : "-"; 
+                    movimentacoes.push(mov);
+                    this.reset();
+                    preencherDataHoje(); // Mantém a data de hoje intacta após submeter
+                    document.getElementById('campos-saida').classList.add('hidden');
+                    atualizarTabela(); mostrarSucesso();
+                    if(arquivoBase64) setTimeout(carregarDadosDaPlanilha, 3000); 
+                }
+            }).finally(() => { btn.textContent = 'Registar Movimentação'; btn.disabled = false; });
+        });
+
+        function mudarAba(aba) {
+            abaAtual = aba;
+            if(aba === 'global') {
+                document.getElementById('tab-global').className = 'px-4 py-2 tab-active'; document.getElementById('tab-lojas').className = 'px-4 py-2 tab-inactive';
+                document.getElementById('filtro-loja-container').classList.add('hidden'); document.getElementById('filtro-loja').value = 'TODAS';
+            } else {
+                document.getElementById('tab-global').className = 'px-4 py-2 tab-inactive'; document.getElementById('tab-lojas').className = 'px-4 py-2 tab-active';
+                document.getElementById('filtro-loja-container').classList.remove('hidden');
+            }
+            atualizarTabela();
+        }
+
+        function atualizarTabela() {
+            const tbody = document.getElementById('tabela-corpo'); tbody.innerHTML = '';
+            saldoAtual = 0; totalEntradas = 0; totalSaidas = 0;
+            const lojaFiltro = document.getElementById('filtro-loja').value;
+
+            dadosFiltradosAtuais = movimentacoes.filter(mov => {
+                if(abaAtual === 'global' || lojaFiltro === 'TODAS') return true;
+                return mov.loja === lojaFiltro;
+            });
+
+            const dadosInvertidos = [...dadosFiltradosAtuais].reverse();
+
+            dadosInvertidos.forEach(mov => {
+                // Utilização da nova função blindada de data
+                const dataFormatada = formatarDataSegura(mov.data);
+                
+                const valorFormatado = mov.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                const isEntrada = mov.tipo === 'entrada';
+                const sinal = isEntrada ? '+' : '-';
+
+                if(isEntrada) { saldoAtual += mov.valor; totalEntradas += mov.valor; } 
+                else { saldoAtual -= mov.valor; totalSaidas += mov.valor; }
+
+                let botaoComprovante = `<span class="text-gray-300 text-xs">-</span>`;
+                if(mov.comprovante && mov.comprovante !== "-" && mov.comprovante.startsWith("http")) {
+                    botaoComprovante = `<a href="${mov.comprovante}" target="_blank" class="text-blue-600 hover:text-blue-800 flex justify-center" title="Ver Comprovante"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg></a>`;
+                } else if (mov.comprovante && mov.comprovante.startsWith("Erro")) {
+                    botaoComprovante = `<span class="text-red-500 text-xs" title="${mov.comprovante}">Falha</span>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 whitespace-nowrap">${dataFormatada}</td>
+                        <td class="px-4 py-3 font-medium whitespace-nowrap">${mov.loja}</td>
+                        <td class="px-4 py-3 font-bold ${isEntrada ? 'text-green-600' : 'text-red-600'} whitespace-nowrap">${sinal} ${valorFormatado}</td>
+                        <td class="px-4 py-3 text-xs text-gray-600">
+                            <span class="block font-semibold">${isEntrada ? 'Venda/Entrada' : 'Resp: ' + mov.responsavel}</span>
+                            <span class="block italic text-gray-500 truncate max-w-[200px]" title="${mov.observacao}">${mov.observacao}</span>
+                        </td>
+                        <td class="px-4 py-3 text-center">${botaoComprovante}</td>
+                    </tr>`;
+            });
+
+            document.getElementById('entradas-display').textContent = totalEntradas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('saidas-display').textContent = totalSaidas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const displaySaldo = document.getElementById('saldo-display');
+            displaySaldo.textContent = saldoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            displaySaldo.className = saldoAtual < 0 ? 'text-3xl font-bold text-red-600' : 'text-3xl font-bold text-blue-800';
+            document.getElementById('label-saldo').textContent = abaAtual === 'global' ? 'Saldo Global' : `Saldo: ${lojaFiltro}`;
+        }
+
+        function baixarCSV() {
+            let csv = '\uFEFFData;Loja;Tipo;Valor;Responsavel;Observacao;Link_Comprovante\n';
+            dadosFiltradosAtuais.forEach(mov => {
+                let d = formatarDataSegura(mov.data);
+                csv += `${d};${mov.loja};${mov.tipo};${mov.valor.toFixed(2).replace('.', ',')};${mov.responsavel};${mov.observacao};${mov.comprovante}\n`;
+            });
+            const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            link.download = `Caixa_${abaAtual === 'global' ? 'Global' : document.getElementById('filtro-loja').value}.csv`; link.click();
+        }
+
+        function enviarWhatsApp() {
+            const contexto = abaAtual === 'global' ? 'Global' : document.getElementById('filtro-loja').value;
+            let msg = `*Relatório de Caixa - Óticas Ammo*\nVisão: *${contexto}*\n\n`;
+            msg += `📈 Entradas: *${totalEntradas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
+            msg += `📉 Saídas: *${totalSaidas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
+            msg += `💰 Saldo Atual: *${saldoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}*\n`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+    </script>
+</body>
+</html>
